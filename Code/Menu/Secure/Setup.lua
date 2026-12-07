@@ -48,6 +48,44 @@ local STEAL_CHILD_KINDS = { [Menu_Kinds.Kind.TargetMarker] = true, [Menu_Kinds.K
 ---@type PendingBinding[]
 Private.pendingBindings = {}
 
+-- Select with Action Bar Keys: the keys from Menu_Secure.GetPickKeys, read once per rebuild
+-- (Rebuild.lua). Nil with the setting off.
+Private.pickKeys = nil
+
+--- Sets the keys that pick each wedge of menu button `button` (Menu_Secure.Attribute.PickKey). The
+--- menu's own key is left to it. A plain key is also bound with the menu keybind's modifiers, so
+--- they can stay held, unless another wedge already uses that combination.
+---@param button Button
+---@param binding string? the menu's keybind
+---@param keyBase string? the keybind without modifiers
+local function SetPickKeys(button, binding, keyBase)
+    local keyMods = button:GetAttribute(Menu_Secure.Attribute.KeyMods)
+    local used, chosen = {}, {}
+    for index = 1, Menu_Secure.PICK_KEY_COUNT do
+        chosen[index] = {}
+        for _, key in ipairs(Private.pickKeys and Private.pickKeys[index] or {}) do
+            if key ~= keyBase and key ~= binding then
+                table.insert(chosen[index], key)
+                used[key] = true
+            end
+        end
+    end
+    for index = 1, Menu_Secure.PICK_KEY_COUNT do
+        local keys = chosen[index]
+        for i = 1, #keys do
+            local key = keys[i]
+            local modified = keyMods and Menu_Secure.GetPlainKey(key) == key and keyMods .. key
+            if modified and not used[modified] and modified ~= binding then
+                table.insert(keys, modified)
+                used[modified] = true
+            end
+        end
+        for n = 1, Menu_Secure.PICK_KEYS_PER_WEDGE do
+            button:SetAttribute(Menu_Secure.Attribute.PickKey .. index .. "-" .. n, keys[n])
+        end
+    end
+end
+
 --- Mark Target Markers On, as two answers. The first says whether markers mark the unit under the
 --- mouse (Cursor or Cursor + Focus). The second says whether menus of only target markers steal
 --- your focus for it (Cursor + Focus). Both are false with ConsolePort, which has its own setting
@@ -301,6 +339,7 @@ function Private.SetupMenu(menu)
     button:SetAttribute(Menu_Secure.Attribute.Relaxed, relaxed or nil)
     button:SetAttribute(Menu_Secure.Attribute.PadMacro, controller or nil)
     button:SetAttribute(Menu_Secure.Attribute.Flick, (Config.Get(Config.Key.FlickToSelect) and true) or nil)
+    SetPickKeys(button, binding, keyBase)
     -- A crossbar slot isn't a key. Its macro on the crossbar opens the menu (Menu_Crossbar).
     if binding and not Menu_Crossbar.IsSlot(binding) and (count > 0 or live.quickAction) then
         table.insert(Private.pendingBindings, { key = binding, button = button:GetName(), scope = scope })

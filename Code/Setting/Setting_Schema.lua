@@ -217,7 +217,8 @@ do -- Schema
                         CheckButton("Config - Behavior - RightClickDismiss", Config.Key.RightClickDismiss, IsMouse)
                     }
                 },
-                -- How far the mouse moves to pick an action (the right stick's tilt is fixed).
+                -- How you pick an action: how far the mouse moves (the right stick's tilt is
+                -- fixed), or your action bar keys.
                 {
                     widgetName = L["Config - General - Selection"],
                     widgetType = Setting_Enum.WidgetType.Container,
@@ -244,7 +245,8 @@ do -- Schema
                             widgetRange_step           = 1,
                             widgetRange_textFormatting = "%spx",
                             key                        = Config.Key.ProbeSize
-                        }
+                        },
+                        CheckButton("Config - Behavior - ActionBarKeys", Config.Key.ActionBarKeys)
                     }
                 },
                 {

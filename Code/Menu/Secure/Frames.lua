@@ -38,6 +38,8 @@ Menu_Secure.Attribute = Utils_Standard.Strict({
     Relaxed     = "menu-relaxed",     -- Menu Style is Relaxed (always in the gamepad UI)
     PadMacro    = "menu-padmacro",    -- a controller is in use, so a menu macro's click is a controller's open
     Flick       = "menu-flick",       -- Flick to Select
+    PickKey     = "menu-pickkey-",    -- Select with Action Bar Keys: a key that picks a wedge, by
+                                      -- wedge index then 1 to PICK_KEYS_PER_WEDGE ("menu-pickkey-3-1")
     Sticky      = "menu-sticky",      -- the wedge a controller's right stick last aimed at
     -- A stick dispatcher's (Keys.lua), by side ("TOP", "LEFT", "RIGHT", "BOTH").
     Menu        = "side-",            -- the menu button that side opens
@@ -47,9 +49,59 @@ Menu_Secure.Attribute = Utils_Standard.Strict({
 -- Menu_Secure.Attribute.Origin's value with Select From = Menu Center.
 Menu_Secure.ORIGIN_MENU = "menu"
 
+-- Select with Action Bar Keys: how many wedges get a key (Action Bar 1's slots), and how many keys
+-- each can have. PRE_CLICK spells out the same counts.
+Menu_Secure.PICK_KEY_COUNT = 12
+Menu_Secure.PICK_KEYS_PER_WEDGE = 4
+
+-- The keys used when nothing on Action Bar 1 has one, for bar addons that bind their own buttons.
+local FALLBACK_PICK_KEYS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" }
+
+--- `key` without its modifiers ("SHIFT-1" gives "1", "CTRL--" gives "-").
+---@param key string
+---@return string
+function Menu_Secure.GetPlainKey(key)
+    local rest = key:match("^%u+%-(.+)$")
+    while rest do
+        key = rest
+        rest = key:match("^%u+%-(.+)$")
+    end
+    return key
+end
+
+--- Whether `key` can pick: a keyboard key, not a mouse button, the wheel or a controller button.
+---@param key string
+---@return boolean
+local function IsPickKey(key)
+    local plain = Menu_Secure.GetPlainKey(key)
+    if plain:match("^BUTTON%d+$") or plain:match("^MOUSEWHEEL") then return false end
+    if IsBindingForGamePad and IsBindingForGamePad(key) then return false end
+    return true
+end
+
+--- The keys that pick each wedge with Select with Action Bar Keys: Action Bar 1's slot keys, or 1 to
+--- 9 and 0 when none of its slots has one.
+---@return table<integer, string[]> keys by wedge index
+function Menu_Secure.GetPickKeys()
+    local keysByIndex, any = {}, false
+    for index = 1, Menu_Secure.PICK_KEY_COUNT do
+        local keys = {}
+        local bound = { GetBindingKey("ACTIONBUTTON" .. index) }
+        for _, key in ipairs(bound) do
+            if key ~= "" and IsPickKey(key) then table.insert(keys, key) end
+        end
+        keysByIndex[index] = keys
+        any = any or #keys > 0
+    end
+    if not any then
+        for index, key in ipairs(FALLBACK_PICK_KEYS) do keysByIndex[index] = { key } end
+    end
+    return keysByIndex
+end
+
 -- The clicks the insecure side sends or binds. The snippets also use "RelaxedSelect", "PadUse",
--- "Aim", "Dismiss", "PadUp", "PadDown", "WheelUp" and "WheelDown" among themselves, and get
--- "Macro" from menus' macros (Menu_Macros).
+-- "Aim", "Dismiss", "PadUp", "PadDown", "WheelUp", "WheelDown" and "Pick1" to "Pick12" among
+-- themselves, and get "Macro" from menus' macros (Menu_Macros).
 Menu_Secure.Click = Utils_Standard.Strict({
     Gamepad    = "Gamepad",    -- a controller's open (a controller button, a stick)
     LeftButton = "LeftButton", -- any other keybind's open
