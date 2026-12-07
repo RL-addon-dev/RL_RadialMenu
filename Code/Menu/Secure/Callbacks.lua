@@ -164,6 +164,25 @@ local function SetMouselookRelease(on)
     end
 end
 
+--- The label of the key that picks each wedge of menu button `button` (Select with Action Bar Keys),
+--- shortened like the action bar's ("s-1"). The first of the keys PRE_CLICK binds. Nil when a
+--- controller opened it.
+---@param button Button
+---@param count integer the live menu's wedges
+---@param gamepad boolean
+---@return table<integer, string>? labels by wedge index
+local function GetPickKeyLabels(button, count, gamepad)
+    if gamepad then return nil end
+    local labels = {}
+    for index = 1, math.min(count, Menu_Secure.PICK_KEY_COUNT) do
+        local key = button:GetAttribute(Menu_Secure.Attribute.PickKey .. index .. "-1")
+        -- The same call as the action bar's hotkey text. The 1 asks for the short form.
+        ---@diagnostic disable-next-line: param-type-mismatch
+        if key then labels[index] = GetBindingText(key, 1) end
+    end
+    return labels
+end
+
 --- The debug output for a pick: what fired, and the attributes the click used (the same suffix
 --- as the PRE_CLICK snippet's).
 ---@param live SecureLiveMenu?
@@ -216,6 +235,7 @@ function Private.Controller:OnMenuOpen(menuId, startX, startY, relaxed, gamepad)
     local quickAction = (quickIndex == Private.QUICK_SUFFIX and ShowRedirect(menu, button, menu.quickAction))
         or (quickIndex and displayActions[quickIndex])
     Menu_View:Open(menu, startX, startY, Private.Probe, quickAction, displayActions, relaxed, gamepad and button)
+    Menu_View:SetPickKeys(GetPickKeyLabels(button, #menu.actions, gamepad))
 end
 
 --- The mouse wheel (or the D-pad) moved scroll wedge `index` to its action `current`. It's

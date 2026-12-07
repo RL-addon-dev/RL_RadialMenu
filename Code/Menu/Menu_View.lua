@@ -292,6 +292,12 @@ function Menu_View:Open(menu, startX, startY, probe, quickAction, displayActions
     OnUpdate(View)
 end
 
+--- Shows the key on each wedge that has one (Select with Action Bar Keys), or none with nil.
+---@param keys table<integer, string>? the key's label by wedge index
+function Menu_View:SetPickKeys(keys)
+    View:SetKeyBadges(keys)
+end
+
 --- Updates one wedge's icon while the menu is open (a scroll submenu was scrolled).
 ---@param index integer
 ---@param action Action

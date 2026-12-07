@@ -436,6 +436,8 @@ L["Config - General - Reset"] = "Reset"
 L["Config - General - Selection"] = "Selection"
 
 -- Menu behavior (Style, Selection and Markers groups)
+L["Config - Behavior - ActionBarKeys"] = "Select with Action Bar Keys"
+L["Config - Behavior - ActionBarKeys - Description"] = "Press your action bar keys to pick from an open menu. Each action shows which key to press.\n\n|cffffd100If your action bar has no keybinds, the number keys are used instead.|r"
 L["Config - Behavior - Deadzone"] = "Distance to Select"
 L["Config - Behavior - Deadzone - Description"] = "How far to move the mouse from where you pressed the keybind before an action is picked."
 L["Config - Behavior - Deadzone - Description - Menu"] = "How far to move the mouse from the center of the menu before an action is picked."

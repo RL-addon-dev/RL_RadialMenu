@@ -7,6 +7,8 @@
         menu        Blizzard's loading spinner ring, on a macro that opens a menu (in game and in
                     the preview). The same badge marks those macros on action bar slots and in
                     the macro window (Menu_Layout.CreateMenuBadge).
+        key         the key that picks the action, like an action bar's hotkey text (in game,
+                    with Select with Action Bar Keys)
     Wheel.lua creates them for each wedge, and the WheelMixin methods at the end of this file show
     them.
 ]]
@@ -87,6 +89,15 @@ local MENU_BADGE_RING_SHARE = 0.5  -- the ring fills only the middle of its text
 -- The ring's width and inset as shares of the icon's width (16 and 4 px on a 45 px button).
 local MENU_BADGE_ICON_SHARE = 16 / 45
 local MENU_BADGE_INSET_SHARE = 4 / 45
+
+-- The key badge is the action bar's keyboard hotkey text (ActionButtonTemplate and
+-- ActionBarActionButtonMixin:UpdateHotkeys). Its offset of -4, -5 on a 45 px button is scaled to
+-- the icon. Its box is the icon's width less 8, so long text is cut off the same way.
+local KEY_BADGE_FONT = "NumberFontNormalSmallGray"
+local KEY_BADGE_BUTTON_SIZE = 45
+local KEY_BADGE_X, KEY_BADGE_Y = -4, -5
+local KEY_BADGE_INSET = 8
+local KEY_BADGE_HEIGHT = 10
 
 
 ---@class ScrollBadge : Frame
@@ -356,6 +367,27 @@ end
 
 
 
+-- Key badge
+
+--- The key badge on `wedge`'s icon, in the top-right corner the other badges leave free.
+---@param wheel MenuWheel
+---@param wedge MenuWedge
+---@param iconSize number
+function Private.CreateKeyBadge(wheel, wedge, iconSize)
+    local badge = CreateBadgeFrame(wheel, wedge)
+    badge:SetAllPoints(wedge.Button)
+    local scale = iconSize / KEY_BADGE_BUTTON_SIZE
+    local text = badge:CreateFontString(nil, "OVERLAY", KEY_BADGE_FONT)
+    text:SetSize(iconSize - KEY_BADGE_INSET, KEY_BADGE_HEIGHT)
+    text:SetPoint("TOPRIGHT", badge, "TOPRIGHT", KEY_BADGE_X * scale, KEY_BADGE_Y * scale)
+    text:SetJustifyH("RIGHT")
+    if ACTIONBAR_HOTKEY_FONT_COLOR then text:SetVertexColor(ACTIONBAR_HOTKEY_FONT_COLOR:GetRGB()) end
+    badge:Hide()
+    wedge.KeyBadge = text
+end
+
+
+
 -- Showing them (wheel methods)
 
 ---@class MenuWheel
@@ -401,6 +433,17 @@ end
 function WheelMixin:SetConditionBadges(actions)
     for i = 1, #self.Wedges do
         ShowConditionBadge(self.Wedges[i].ConditionBadge, actions and i <= (self.actionCount or 0) and actions[i] or nil)
+    end
+end
+
+--- Shows the key that picks each wedge, like an action bar's hotkey text.
+---@param keys table<integer, string>? the key by wedge index, or nil to hide them all
+function WheelMixin:SetKeyBadges(keys)
+    for i = 1, #self.Wedges do
+        local key = keys and i <= (self.actionCount or 0) and keys[i] or nil
+        local text = self.Wedges[i].KeyBadge
+        text:SetText(key or "")
+        text:GetParent():SetShown(key ~= nil)
     end
 end
 

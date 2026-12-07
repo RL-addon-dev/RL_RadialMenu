@@ -260,6 +260,7 @@ play with a controller (WoW Forever's gamepad UI, or ConsolePort).
 |---|---|---|---|---|
 | `Distance to Select` | Pixels | 24 | How far to move the cursor before an action is selected. | Mouse and keyboard |
 | `Distance to Cancel Quick Action` | Pixels | 12 | How far you move the cursor from where you pressed the keybind before the quick action is dismissed. | Mouse and keyboard |
+| `Select with Action Bar Keys` | On or off | Off | Press your action bar keys to pick from an open menu. Each action shows which key to press. If your action bar has no keybinds, the number keys are used instead. | Mouse and keyboard |
 
 **Position**
 

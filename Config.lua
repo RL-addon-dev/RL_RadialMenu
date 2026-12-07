@@ -99,6 +99,8 @@ local DB_GLOBAL_DEFAULTS = {
     Deadzone             = 24,                              -- px
     ProbeSize            = 12,                              -- px from the key-down spot (the square is twice this wide)
     RightClickDismiss    = true,                            -- right click closes a held menu (Menu_Secure)
+    ActionBarKeys        = false,                           -- Action Bar 1's keys pick an open menu's
+                                                            -- first twelve actions (Menu_Secure)
     WorldMarkerPlacement = Enum.WorldMarkerPlacement.Mouse,
     TargetMarkerUnit     = Enum.TargetMarkerUnit.Cursor,    -- like the ping menu
     ConsolePortMarkerUnit = Enum.ConsolePortMarkerUnit.SoftTarget,

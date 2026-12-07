@@ -44,6 +44,12 @@
     ("menu-rightclick"). The helper closes it (OPEN_MENU cleared), so the key's release fires
     nothing.
 
+    Select with Action Bar Keys ("menu-pickkey-N-1" to "-4"): while the menu is open, Action Bar 1's
+    keys (1 to 9 and 0 when it has none) are bound to the menu button as "Pick1" to "Pick12", for
+    its first twelve wedges. The press picks that wedge and fires it on the key down, in either
+    menu style, so it needs neither the cursor nor the key's release. Setup.lua leaves out the
+    menu's own key. A controller's open binds none.
+
     Special actions:
         - Picking a Close action ("*close-sN") is a cancel.
         - Picking a Last Used action ("*lastused-sN") fires the wedge in "menu-last" instead. That's
@@ -145,6 +151,9 @@ Private.PRE_CLICK = [[
     if isPick and down then return false end
     -- A controller's A ("PadUse", bound below) acts on its press only, on the open menu.
     local isPadUse = button == "PadUse"
+    -- A pick key ("Pick3", bound below) picks its wedge on its press only, on the open menu.
+    local pickIndex = tonumber(strmatch(button, "^Pick(%d+)$") or "")
+    if pickIndex and (not down or OPEN_MENU ~= menuId) then return false end
     -- In a controller's open (GAMEPAD_OPEN), the right stick's direction keys (proxied, bound below)
     -- keep the pick the stick leaves ("menu-sticky"), which A or a Quick release uses and Menu_View
     -- shows. The stick left the middle on the press and springs back on the release, straight
@@ -219,6 +228,10 @@ Private.PRE_CLICK = [[
         self:SetAttribute("useOnKeyDown", true)
     end
     if isFlick then isPick = true end -- fires on this release (useOnKeyDown is off)
+    if pickIndex then
+        isPick = true
+        self:SetAttribute("useOnKeyDown", true)
+    end
 
     if down and not isPick then
         -- In Relaxed, the keybind again closes the open menu and fires nothing, except clearing a
@@ -276,6 +289,15 @@ Private.PRE_CLICK = [[
         if relaxed then
             helper:SetBindingClick(true, "BUTTON1", self, "RelaxedSelect")
             if keyMods then helper:SetBindingClick(true, keyMods .. "BUTTON1", self, "RelaxedSelect") end
+        end
+        -- With Select with Action Bar Keys, each wedge's keys (Setup.lua) pick it.
+        if not GAMEPAD_OPEN then
+            for index = 1, math.min(count, 12) do
+                for n = 1, 4 do
+                    local key = self:GetAttribute("menu-pickkey-" .. index .. "-" .. n)
+                    if key then helper:SetBindingClick(true, key, self, "Pick" .. index) end
+                end
+            end
         end
         -- In a controller's open, B and R3 close the menu and A uses the pick. The right stick's
         -- directions (keys while the menu is up, see SetStickKeys) keep the pick it leaves ("Aim"),
@@ -340,7 +362,9 @@ Private.PRE_CLICK = [[
     local moved = not probe:IsShown()
     local result, index
     local x, y = screen:GetMousePosition()
-    if stickIndex then
+    if pickIndex then
+        if pickIndex <= count then index, result = pickIndex, "action" end
+    elseif stickIndex then
         index, result = stickIndex, "action"
     elseif sticky then -- a controller's pick, stick let go
         index, result = sticky, "action"

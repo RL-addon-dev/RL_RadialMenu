@@ -29,6 +29,7 @@ local REBUILD_SETTINGS = {
     Config.Key.RightClickDismiss,     -- whether held menus bind right click
     Config.Key.MenuStyle,             -- what the release and the mouse do
     Config.Key.FlickToSelect,         -- what the stick's release does
+    Config.Key.ActionBarKeys,         -- whether open menus bind Action Bar 1's keys
 }
 
 local QueueRebuild -- defined below, and also run when the open menu is released (Callbacks.lua)
@@ -39,9 +40,20 @@ local QueueRebuild -- defined below, and also run when the open menu is released
 -- made meanwhile are queued and applied as soon as all three hold.
 
 local rebuildQueued = false
+local pickKeysSignature = "" -- the Select with Action Bar Keys keys the last rebuild used
 local nextFramePending = false -- RequestRebuild's next-frame check is scheduled
 local frameRefsSet = false
 local combatWaiter = CreateFrame("Frame")
+
+--- Select with Action Bar Keys' keys as one string, to tell when the bindings changed them.
+---@param keys table<integer, string[]>?
+---@return string
+local function GetPickKeysSignature(keys)
+    if not keys then return "" end
+    local parts = {}
+    for index = 1, Menu_Secure.PICK_KEY_COUNT do parts[index] = table.concat(keys[index] or {}, " ") end
+    return table.concat(parts, ",")
+end
 
 --- Rebuilds every menu's button and keybind. Must be called out of combat.
 local function Rebuild()
@@ -71,6 +83,8 @@ local function Rebuild()
     -- (MacroSlots.lua). Submenus' actions are set on their menu's own button
     -- (Menu_Live), so submenus need none of their own.
     wipe(Private.pendingBindings)
+    Private.pickKeys = Config.Get(Config.Key.ActionBarKeys) and Menu_Secure.GetPickKeys() or nil
+    pickKeysSignature = GetPickKeysSignature(Private.pickKeys)
     local macroMenus = Private.GetMacroMenuIds()
     for _, menu in ipairs(Menu_Data.GetMenus()) do
         if Menu_Data.GetBinding(menu.id) or macroMenus[menu.id] then Private.SetupMenu(menu) end
@@ -132,6 +146,26 @@ CallbackRegistry.Add(env.Event.ConfigReset, function() RequestRebuild() end)
 CallbackRegistry.Add(env.Event.DisplayMoved, function() RequestRebuild(env.ChangeReason.Auto) end)
 for _, key in ipairs(REBUILD_SETTINGS) do
     Config.OnChange(key, function() RequestRebuild() end)
+end
+-- Select with Action Bar Keys follows Action Bar 1's keybinds. The menus' own bindings also send
+-- this event, often several at once, so it checks once next frame and only rebuilds when the keys
+-- changed.
+do
+    local bindingWatcher = CreateFrame("Frame")
+    local checkPending = false
+    local function CheckPickKeys()
+        checkPending = false
+        if not Config.Get(Config.Key.ActionBarKeys) then return end
+        if GetPickKeysSignature(Menu_Secure.GetPickKeys()) ~= pickKeysSignature then
+            RequestRebuild(env.ChangeReason.Auto)
+        end
+    end
+    bindingWatcher:RegisterEvent("UPDATE_BINDINGS")
+    bindingWatcher:SetScript("OnEvent", function()
+        if checkPending then return end
+        checkPending = true
+        C_Timer.After(0, CheckPickKeys)
+    end)
 end
 -- Switching between WoW Forever's gamepad and keyboard and mouse UI changes world markers'
 -- placement. The event doesn't exist on Retail.

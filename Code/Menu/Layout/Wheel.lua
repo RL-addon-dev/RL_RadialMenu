@@ -68,6 +68,7 @@ Menu_Layout.ATLAS_CANCEL_ICON = ATLAS_CANCEL_ICON -- the preview's X buttons
 ---@field SpreadBadge SpreadBadge
 ---@field ConditionBadge ConditionBadge
 ---@field MenuBadge MenuBadge
+---@field KeyBadge FontString the key that picks it (Badges.lua)
 ---@field RemoveButton Button? the settings preview's X (Menus_Preview)
 
 --- A wheel (Menu_Layout.CreateWheel). WheelMixin holds its methods, and Badges.lua adds some.
@@ -128,6 +129,7 @@ function WheelMixin:GetWedge(index)
     Private.CreateScrollBadge(self, wedge)
     Private.CreateConditionBadge(self, wedge)
     Private.CreateMenuBadge(self, wedge, ICON_SIZE)
+    Private.CreateKeyBadge(self, wedge, ICON_SIZE)
     -- The action name, shown while highlighted (SetShowLabels). It's a child of the wheel, not of
     -- the icon, so it doesn't grow with the selected icon, but it follows it (anchored to it)
     -- through the slide.
