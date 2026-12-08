@@ -147,6 +147,9 @@ Menus can be placed on your action bars as macros. Click `Place on Bar` in a men
 then drop the macro on any slot. The slot shows the menu's quick action, and its key opens the
 menu.
 
+Menu macros are saved on your account, so they follow you to another computer. Import your menus
+there and the macros already on your bars open them again. Library menu macros work right away.
+
 Here, a weapon enchant menu is placed on the action bar and used from there.
 
 ### ConsolePort

@@ -4,8 +4,12 @@
     macro presses and releases the menu's button at once:
 
         #rlrm
-        /click RLRM_<id> Macro 1
-        /click RLRM_<id> Macro
+        /click RLRM_<macro id> Macro 1
+        /click RLRM_<macro id> Macro
+
+    The macro id (Menu_Data.GetMacroId) travels with the menu in share strings. Account macros
+    follow the account to any computer, so a macro whose menu isn't here yet is kept, and opens it
+    again once it's imported. Macros are only deleted with their menu.
 
     Menu_Secure decides how a "Macro" click opens the menu. It's a controller's open in WoW
     Forever's gamepad UI or with ConsolePort, and like Relaxed otherwise, so the same macro works
@@ -27,39 +31,56 @@ local Menu_Kinds = env.AX_Modules:Await("@\\Menu\\Kinds")
 
 -- The "Macro" click is also read by Menu_Secure's PRE_CLICK snippet.
 local MACRO_BODY = "#rlrm\n/click RLRM_%s Macro 1\n/click RLRM_%s Macro"
-local MACRO_PATTERN = "^#rlrm\n/click RLRM_(%d+) Macro"
+local MACRO_PATTERN = "^#rlrm\n/click RLRM_(%w+) Macro"
 local MACRO_NAME_LENGTH = 16 -- the longest macro name the game takes
 -- The same icon in five colours, used in turn.
 local MACRO_ICONS = { 4630454, 4630455, 4630456, 4630457, 4630458 }
 -- Saved account-wide. Named from when only the crossbar made macros.
 local MADE_KEY = "CrossbarMacrosMade"
 
---- The body of menu `menuId`'s macro.
----@param menuId string|number
+--- The body of a menu macro that clicks `macroId` (Menu_Data.GetMacroId).
+---@param macroId string
 ---@return string
-function Menu_Macros.GetBody(menuId)
-    return MACRO_BODY:format(menuId, menuId)
+function Menu_Macros.GetBody(macroId)
+    return MACRO_BODY:format(macroId, macroId)
 end
 
---- The menu id a menu macro opens, from its body, or nil for any other macro. Older bodies are
---- rewritten by a migration (Menu_Data's 004_MenuMacroClick.lua).
+--- The macro id a menu macro clicks, from its body, or nil for any other macro. Older bodies are
+--- rewritten by migrations (Menu_Data's 004_MenuMacroClick.lua and 005_LibraryMenuMacros.lua).
+---@param body string?
+---@return string?
+function Menu_Macros.ParseMacroId(body)
+    return body and body:match(MACRO_PATTERN) or nil
+end
+
+--- The id of this character's menu a menu macro opens, from its body. Nil for any other macro,
+--- and for a menu macro whose menu isn't here.
 ---@param body string?
 ---@return string?
 function Menu_Macros.Parse(body)
-    return body and body:match(MACRO_PATTERN) or nil
+    local menu = Menu_Data.GetMenuByMacroId(Menu_Macros.ParseMacroId(body))
+    return menu and menu.id or nil
+end
+
+--- The index of the first account macro that clicks `macroId`, or nil.
+---@param macroId string
+---@return integer?
+local function FindByMacroId(macroId)
+    for index = 1, GetNumMacros() do
+        if Menu_Macros.ParseMacroId(GetMacroBody(index)) == macroId then return index end
+    end
 end
 
 --- The index of the account macro for menu `menuId`, or nil.
 ---@param menuId string|number
 ---@return integer?
 function Menu_Macros.Find(menuId)
-    for index = 1, GetNumMacros() do
-        if Menu_Macros.Parse(GetMacroBody(index)) == tostring(menuId) then return index end
-    end
+    local menu = Menu_Data.GetMenu(menuId)
+    return menu and FindByMacroId(Menu_Data.GetMacroId(menu)) or nil
 end
 
---- The menu ids of every menu macro. Renaming or deleting a macro re-sorts the list, so callers
---- look each one up again with Find.
+--- The ids of this character's menus that have a menu macro. Renaming or deleting a macro
+--- re-sorts the list, so callers look each one up again with Find.
 ---@return string[]
 function Menu_Macros.ListMenuIds()
     local menuIds = {}
@@ -118,24 +139,29 @@ end
 function Menu_Macros.Ensure(menu)
     local index = Menu_Macros.Find(menu.id)
     if index then return Menu_Macros.Rename(index, menu) end
-    local ok, created = pcall(CreateMacro, Menu_Macros.GetName(menu), NextIcon(), Menu_Macros.GetBody(menu.id), false)
+    local body = Menu_Macros.GetBody(Menu_Data.GetMacroId(menu))
+    local ok, created = pcall(CreateMacro, Menu_Macros.GetName(menu), NextIcon(), body, false)
     if not (ok and created) then return nil end
     CountMade()
     return created
 end
 
---- Renames the macros of menus that were renamed, and deletes those whose menu no longer exists
---- (deleting a macro takes it off every bar). Menus that live elsewhere (another class's or
---- character's) keep theirs. Out of combat (Menu_Secure's rebuild).
+--- Renames the macros of menus that were renamed, and deletes those of deleted menus (deleting a
+--- macro takes it off every bar). Macros whose menu isn't here are kept (see the header). Out of
+--- combat (Menu_Secure's rebuild).
 function Menu_Macros.Reconcile()
     if InCombatLockdown() then return end
     for _, menuId in ipairs(Menu_Macros.ListMenuIds()) do
         local index = Menu_Macros.Find(menuId) -- nil for a duplicate already handled
         local menu = Menu_Data.GetMenu(menuId)
-        if index and menu then
-            Menu_Macros.Rename(index, menu)
-        elseif index and not Menu_Data.GetElsewhereMenu(menuId) then
+        if index and menu then Menu_Macros.Rename(index, menu) end
+    end
+    for _, macroId in ipairs(Menu_Data.TakeDeletedMacroIds()) do
+        -- A menu imported meanwhile can click it again.
+        local index = not Menu_Data.GetMenuByMacroId(macroId) and FindByMacroId(macroId)
+        while index do
             DeleteMacro(index)
+            index = FindByMacroId(macroId)
         end
     end
 end

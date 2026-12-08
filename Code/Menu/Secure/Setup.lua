@@ -121,12 +121,15 @@ end
 local AIM_AXES = { "Vertical", "Horizontal" }
 
 --- The menu's secure button, created on first use. Frames can't be destroyed, so it's reused.
----@param menuId string
+--- It's named after the menu's macro id, which its macros click (Menu_Macros).
+---@param menu Menu
 ---@return Button
-local function GetMenuButton(menuId)
+local function GetMenuButton(menu)
+    local menuId = menu.id
     local button = Private.buttonsById[menuId]
     if not button then
-        button = CreateFrame("Button", "RLRM_" .. menuId, UIParent, "SecureActionButtonTemplate") --[[@as Button]]
+        local name = "RLRM_" .. Menu_Data.GetMacroId(menu)
+        button = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate") --[[@as Button]]
         button:SetSize(1, 1)
         button:EnableMouse(false)
         button:RegisterForClicks("AnyDown", "AnyUp")
@@ -262,7 +265,7 @@ end
 --- Sets up menu `menu`'s secure button for its live menu, and queues its keybind. Out of combat.
 ---@param menu Menu
 function Private.SetupMenu(menu)
-    local button = GetMenuButton(menu.id)
+    local button = GetMenuButton(menu)
     local live = Menu_Live.Build(menu) --[[@as SecureLiveMenu]]
     local count = #live.actions
     live.markerSuffixes = {} -- target marker slots { suffix, id } (SetupMarkerSlot), for AimMarkers

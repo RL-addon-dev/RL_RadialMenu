@@ -90,7 +90,7 @@
 
     Controller (WoW Forever's gamepad UI only): a controller's open (GAMEPAD_OPEN) is a click sent
     as "Gamepad". It comes from a keybind on a controller button (GetBindingClick) or a stick's
-    dispatcher (/click RLRM_<id> Gamepad 1, then without the 1 for the release). A menu's macro
+    dispatcher (/click RLRM_<macro id> Gamepad 1, then without the 1 for the release). A menu's macro
     (Menu_Macros) clicks as "Macro", and in that UI or with ConsolePort it's a controller's open
     too ("menu-padmacro"), since it's pressed with the controller. Menus work like Relaxed in that
     UI ("menu-relaxed", Setup.lua). While a menu is up, the helper binds these.
