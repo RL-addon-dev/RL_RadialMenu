@@ -19,6 +19,7 @@
 ---@field actions Action[] its actions, in wheel order
 ---@field quickAction Action? the quick action in the center, fired by a tap (nil when it's empty)
 ---@field library string? a library menu's key (LibraryDefinition.key)
+---@field macroId string? the id its macros click (Menu_Data.GetMacroId), nil for older menus and library menus
 ---@field order string[]? a library menu's remembered action order, as action keys
 ---@field removed RemovedAction[]? actions removed from a library menu, left out of its refills
 

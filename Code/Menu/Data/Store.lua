@@ -23,6 +23,15 @@
         RL_RadialMenuDB_Local_Persistent.LastUsedAction    [id] = action key    what each menu fired last
         RL_RadialMenuDB_Local_Persistent.ScrollIndex       ["id:index"] = n     a scroll submenu's shown action
 
+    A menu's macros click its secure button, RLRM_<macro id> (Menu_Macros, Menu_Secure). The
+    macro id travels in share strings, so the macros, which are saved on the account and follow it
+    to any computer, open the menu again once it's imported there.
+        new menus        a random one, "m" and seven lowercase letters or digits ("m4k9x2qa")
+        older menus      their menu id, which their macros already click ("12")
+        library menus    "lib" and their key ("libportals"), the same on every computer
+    Only lowercase letters and digits are used, so a macro id never makes the name of one of the
+    addon's other frames (RLRM_MenuView...).
+
     A menu applies to all characters (account), the characters of one class (class) or one
     character. That scope is where it's stored, not a field on the menu. The fields of menus and
     actions are described in Types.lua (Menu, Action).
@@ -90,7 +99,85 @@ local function NextMenuId()
     return tostring(nextId)
 end
 
+local MACRO_ID_PREFIX = "m"
+local LIBRARY_MACRO_ID_PREFIX = "lib"
+local MACRO_ID_CHARACTERS = "abcdefghijklmnopqrstuvwxyz0123456789"
+local MACRO_ID_LENGTH = 7 -- random characters after the prefix
+
+-- The macro ids of menus deleted since Menu_Macros last deleted their macros.
+local deletedMacroIds = {}
+
 -- Queries
+
+--- The id menu `menu`'s macros click, in its secure button's name (RLRM_<macro id>). See the
+--- header.
+---@param menu Menu
+---@return string
+function Menu_Data.GetMacroId(menu)
+    if menu.library then return LIBRARY_MACRO_ID_PREFIX .. menu.library end
+    return menu.macroId or menu.id
+end
+
+--- Whether `macroId` is one a share string can carry, a new menu's or an older menu's (a menu id).
+---@param macroId any
+---@return boolean
+function Menu_Data.IsShareableMacroId(macroId)
+    if type(macroId) ~= "string" or #macroId > #MACRO_ID_PREFIX + MACRO_ID_LENGTH then return false end
+    return macroId:match("^%d+$") ~= nil or macroId:match("^" .. MACRO_ID_PREFIX .. "[%l%d]+$") ~= nil
+end
+
+--- This character's menu whose macros click `macroId`, and its scope.
+---@param macroId string?
+---@return Menu? menu
+---@return string? scope a Menu_Data.Scope value
+function Menu_Data.GetMenuByMacroId(macroId)
+    if not macroId then return nil end
+    for _, scope in ipairs(Menu_Data.ScopeOrder) do
+        for _, menu in pairs(Private.GetScopeTable(scope)) do
+            if Menu_Data.GetMacroId(menu) == macroId then return menu, scope end
+        end
+    end
+end
+
+--- Whether a menu's macros click `macroId` already, one of this character's or one that lives
+--- elsewhere (another class's or character's).
+---@param macroId string
+---@return boolean
+function Menu_Data.IsMacroIdTaken(macroId)
+    if Menu_Data.GetMenuByMacroId(macroId) then return true end
+    for _, entry in ipairs(Menu_Data.GetOtherClassMenus()) do
+        if Menu_Data.GetMacroId(entry.menu) == macroId then return true end
+    end
+    for _, entry in ipairs(Menu_Data.GetOtherCharacterMenus()) do
+        if Menu_Data.GetMacroId(entry.menu) == macroId then return true end
+    end
+    return false
+end
+
+--- A new menu's macro id, random and not taken.
+---@return string
+local function NewMacroId()
+    local macroId
+    repeat
+        local characters = {}
+        for i = 1, MACRO_ID_LENGTH do
+            local index = math.random(#MACRO_ID_CHARACTERS)
+            characters[i] = MACRO_ID_CHARACTERS:sub(index, index)
+        end
+        macroId = MACRO_ID_PREFIX .. table.concat(characters)
+    until not Menu_Data.IsMacroIdTaken(macroId)
+    return macroId
+end
+
+--- The macro ids of the menus deleted since the last call, so Menu_Macros deletes their macros.
+--- Macros are only deleted with their menu, never because no menu clicks them, so the macros of
+--- menus that aren't imported yet on this computer wait for them.
+---@return string[]
+function Menu_Data.TakeDeletedMacroIds()
+    local macroIds = deletedMacroIds
+    deletedMacroIds = {}
+    return macroIds
+end
 
 --- This character's menu `id`, and its scope.
 ---@param id string|number?
@@ -273,6 +360,7 @@ end
 function Menu_Data.CreateMenu(name, scope, template)
     local menu = (template and CopyTable(template)) or {}
     menu.id = NextMenuId()
+    menu.macroId = (not menu.library and NewMacroId()) or nil
     menu.name = name or menu.name or L["Config - Menus - NewMenu - DefaultName"]
     menu.binding = nil -- keybinds live in the binding tables (Keybinds.lua)
     Private.NormalizeMenu(menu)
@@ -292,6 +380,7 @@ function Menu_Data.DeleteMenu(id)
 
     Private.GetScopeTable(scope)[menu.id] = nil
     Private.GetBindingTable(scope)[menu.id] = nil
+    deletedMacroIds[#deletedMacroIds + 1] = Menu_Data.GetMacroId(menu)
 
     for _, other in ipairs(Menu_Data.GetMenus()) do
         for i = #other.actions, 1, -1 do

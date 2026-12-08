@@ -28,4 +28,5 @@
     <Script file="002_LastUsedByKey.lua"/>
     <Script file="003_ActionBarMenus.lua"/>
     <Script file="004_MenuMacroClick.lua"/>
+    <Script file="005_LibraryMenuMacros.lua"/>
 </Ui>

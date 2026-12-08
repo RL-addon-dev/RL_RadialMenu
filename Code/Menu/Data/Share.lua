@@ -12,10 +12,14 @@
     strings of this game import.
 
     The payload (FORMAT_VERSION 2) has two parts.
-        menus   an array of { name, actions, quickAction }. A submenu action is
+        menus   an array of { name, actions, quickAction, macroId }. A submenu action is
                 { kind = "submenu", menu = <index in menus> }, or { kind = "submenu", library = <key> }
                 for a library one.
         macros  [name] = { icon, body }, for the macro actions
+
+    A menu keeps its macro id (Menu_Data.GetMacroId) on import unless a menu here has it already,
+    so the menu macros placed on another computer open it here too. Strings without one, or with
+    a taken one, get a new one.
 
     Version 1 strings still import (UpgradeVersion1). Their menus are { name, slices, quickAction =
     "custom", quickSlice }, and a submenu action is { kind = "ring", ring = <index> } or
@@ -170,7 +174,7 @@ function Menu_Data.BuildShare(menuIds)
         if not tContains(names, label) then names[#names + 1] = label end
     end
     for menuIndex, menu in ipairs(menus) do
-        local packedMenu, newIndex = { name = menu.name, actions = {} }, {}
+        local packedMenu, newIndex = { name = menu.name, actions = {}, macroId = Menu_Data.GetMacroId(menu) }, {}
         for index, action in ipairs(menu.actions) do
             local packed, reason
             -- A submenu found nowhere is left out, and not listed as skipped. That's one with no
@@ -377,6 +381,7 @@ function Menu_Data.ReadShare(text)
         if sourceName == "" then sourceName = L["Config - Menus - NewMenu - DefaultName"] end
 
         local entry = { sourceName = sourceName, actions = {}, skipped = {} }
+        if Menu_Data.IsShareableMacroId(menu.macroId) then entry.macroId = menu.macroId end
         for _, action in ipairs(menu.actions) do
             local unpacked, reason
             if type(action) == "table" and action.kind == Menu_Kinds.Kind.Submenu then
@@ -452,7 +457,9 @@ function Menu_Data.ApplyShare(plan, scope)
     -- Every menu first, so submenu actions can point at their new ids.
     local menus = {}
     for index, entry in ipairs(plan.menus) do
-        menus[index] = Menu_Data.CreateMenu(entry.name, scope)
+        local menu = Menu_Data.CreateMenu(entry.name, scope)
+        if entry.macroId and not Menu_Data.IsMacroIdTaken(entry.macroId) then menu.macroId = entry.macroId end
+        menus[index] = menu
     end
     for index, entry in ipairs(plan.menus) do
         local menu = menus[index]

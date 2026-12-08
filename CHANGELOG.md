@@ -4,6 +4,7 @@
 
 - In WoW Forever, menu macros for character menus no longer disappear from your bars when you switch between characters with the same name.
 - New Select with Action Bar Keys setting. Use your action bar keys to pick from an open menu.
+- Importing your menus on a new computer now makes the menu macros on your bars work again. Library menu macros work right away. Share strings made before this update can't do this, so share your menus again.
 
 ## v1.2.0
 
