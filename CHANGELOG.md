@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.2
+
+- Account menus bound to a crossbar button now show up on that button for all your characters, not just the one you set it on (WoW Forever's gamepad UI).
+- Menu macros no longer show a quick action your character can't use. They show the menu's default icon instead.
+- Menus without a quick action can have their own macro icon. Pick one in the game's macro window and it stays on all your characters.
+
 ## v1.2.1
 
 - In WoW Forever, menu macros for character menus no longer disappear from your bars when you switch between characters with the same name.

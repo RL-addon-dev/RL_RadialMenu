@@ -23,7 +23,9 @@
     corner (Blizzard's loading spinner) and the macro's name, the menu's. On Blizzard's bars and the
     gamepad UI's crossbar that's drawn over the button, so it follows every change, in combat too.
     The macro's own icon follows it as well, out of combat, for bar addons, where the button can't
-    be found.
+    be found. While the quick action has nothing to show, both use the menu's own icon instead.
+    A menu without a quick action keeps the icon the player chose for its macro, with nothing drawn
+    over it but the badge.
 ]]
 
 local env = select(2, ...)
@@ -223,6 +225,7 @@ local ROUND_SWIPE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local overlays = {} -- [button] = MacroSlotOverlay
 local crossbarButtons = {} -- the gamepad UI's crossbar buttons (BlizzardActionButton)
 local iconsPending = false
+local hadQuickAction = {} -- [menuId] = whether the menu had a quick action at the last refresh
 
 --- Calls `callback` with each of Blizzard's action buttons, the crossbar's included.
 ---@param callback fun(button: BlizzardActionButton)
@@ -281,12 +284,41 @@ local function GetOverlay(button)
     return overlays[button]
 end
 
---- The icon of menu `menuId`'s quick action, which its macro slots show. Nil without one.
+--- Whether menu `menuId` has a quick action. Without one, its macro keeps the icon the player
+--- chose in /macro, and nothing is drawn over it.
+---@param menuId string
+---@return boolean
+local function HasQuickAction(menuId)
+    local menu = Menu_Data.GetMenu(menuId)
+    return menu ~= nil and Menu_Data.GetQuickAction(menu) ~= nil
+end
+
+--- The action menu `menuId`'s macro slots show, for its icon, cooldown and count. That's what its
+--- quick action shows, or nil without a quick action.
+---@param menuId string
+---@return Action?
+local function GetSlotAction(menuId)
+    if not HasQuickAction(menuId) then return nil end
+    return Private.GetQuickShownAction(menuId)
+end
+
+--- The icon menu `menuId`'s macro slots show while it has a quick action: `action`'s, or else the
+--- menu's own (Menu_Macros.GetDefaultIcon). The macro is an account macro, so without that it would
+--- keep the icon another character's quick action gave it. Nil without a quick action.
+---@param menuId string
+---@param action Action?
+---@return number|string?
+local function GetSlotIcon(menuId, action)
+    if not HasQuickAction(menuId) then return nil end
+    local icon = action and Menu_Actions.GetIcon(action)
+    return icon or Menu_Macros.GetDefaultIcon(Menu_Data.GetMenu(menuId) --[[@as Menu]])
+end
+
+--- The icon menu `menuId`'s macro slots show (GetSlotIcon).
 ---@param menuId string
 ---@return number|string?
 local function GetQuickIcon(menuId)
-    local action = Private.GetQuickShownAction(menuId)
-    return action and Menu_Actions.GetIcon(action)
+    return GetSlotIcon(menuId, GetSlotAction(menuId))
 end
 
 --- Refreshes the cooldowns and counts on the overlays (Menu_Layout.COOLDOWN_EVENTS).
@@ -299,12 +331,19 @@ end
 
 --- The macros' own icons follow their menu's quick action, for bars whose buttons aren't drawn
 --- over. Only file ids are written, because the game may report a path back as another value,
---- which would edit it again every refresh. Out of combat.
+--- which would edit it again every refresh. A menu without a quick action leaves its macro's icon
+--- alone, except once when its quick action is cleared, so it doesn't stay on that action's icon.
+--- Out of combat.
 local function UpdateMacroIcons()
     if InCombatLockdown() then return end
     for _, menuId in ipairs(Menu_Macros.ListMenuIds()) do
         local index = Menu_Macros.Find(menuId)
+        local hasQuick = HasQuickAction(menuId)
         local icon = GetQuickIcon(menuId)
+        if not hasQuick and hadQuickAction[menuId] then
+            icon = Menu_Macros.GetDefaultIcon(Menu_Data.GetMenu(menuId) --[[@as Menu]])
+        end
+        hadQuickAction[menuId] = hasQuick
         if index and type(icon) == "number" then
             local name, current, body = GetMacroInfo(index)
             if name and icon ~= current then EditMacro(index, name, icon, body) end
@@ -319,8 +358,8 @@ function Private.RefreshMacroSlotIcons()
         local menuId = type(slot) == "number" and GetSlotMenuId(slot)
         local overlay = (menuId and GetOverlay(button)) or overlays[button]
         if not overlay then return end
-        overlay.action = menuId and Private.GetQuickShownAction(menuId) or nil
-        local icon = overlay.action and Menu_Actions.GetIcon(overlay.action)
+        overlay.action = menuId and GetSlotAction(menuId) or nil
+        local icon = menuId and GetSlotIcon(menuId, overlay.action)
         if icon then Menu_Layout.SetIcon(overlay.Icon, icon) end
         overlay.Icon:SetShown(icon ~= nil)
         overlay.Badge:SetShown(menuId and true or false)

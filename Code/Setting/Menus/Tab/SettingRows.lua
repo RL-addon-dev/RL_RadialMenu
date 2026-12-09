@@ -125,6 +125,7 @@ function PageMixin:RefreshMacroRow()
     if not (env.IsGamepadUI() or Utils_ConsolePort.IsActive()) then
         description = description .. "\n\n" .. Utils_Text.Gold(L["Config - Menus - Macro - Relaxed"])
     end
+    description = description .. "\n\n" .. Utils_Text.Gold(L["Config - Menus - Macro - Icon"])
     self.MacroRow:SetInfo(L["Config - Menus - Macro"], description)
 end
 

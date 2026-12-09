@@ -17,6 +17,12 @@
     rebuild, out of combat) takes the macro off the crossbar once its menu's keybind is no longer
     a slot. The macro itself is renamed and deleted with its menu (Menu_Macros.Reconcile).
 
+    An account menu's keybind is the same on every character, but each character has its own
+    crossbar. So Reconcile also puts the macro in its slot, replacing what's there, while it's on
+    no crossbar slot of this character. One already on the crossbar is left where it is, on
+    whichever page. Where a class or character menu shares the keybind, only that menu's macro is
+    placed, since it's the one that opens here.
+
     L3 and R3 (plain, or with LT, RT or both) aren't crossbar slots. The stick is bound to a
     dispatcher that opens the menu of the modifiers held (Menu_Secure's Keys.lua, STICK_CLICK).
 
@@ -324,6 +330,18 @@ local function ClearFromCrossbar(macroIndex)
     end)
 end
 
+--- Whether macro `macroIndex` is in any crossbar slot, on any page.
+---@param macroIndex integer
+---@return boolean
+local function IsOnCrossbar(macroIndex)
+    local found = false
+    ForEachStorageSlot(function(slot)
+        local actionType, id = GetActionInfo(slot)
+        if actionType == "macro" and id == macroIndex then found = true end
+    end)
+    return found
+end
+
 
 
 -- Placing
@@ -371,14 +389,33 @@ end
 
 -- Keeping macros in step with the menus
 
---- Takes a menu's macro off the crossbar once its keybind stops being a crossbar slot. The macro
---- stays, since it can be on other bars too, and Menu_Macros.Reconcile deletes it with its menu.
---- Out of combat (Menu_Secure's rebuild).
+--- Puts macro `macroIndex` in the slot `key` presses on the current page, when it's on no
+--- crossbar slot yet (another character set the keybind). Placing clears the cursor, so it waits
+--- while something is on it.
+---@param macroIndex integer
+---@param key string
+local function PlaceIfMissing(macroIndex, key)
+    if GetCursorInfo() or IsOnCrossbar(macroIndex) then return end
+    local slot = GetStorageSlot(key)
+    local util = _G["GamepadActionBarBindingUtil"]
+    if slot and util then util.AssignActionToGamepadStandardSlot(slot, PickupMacro, macroIndex) end
+end
+
+--- Puts a menu's macro on the crossbar when its keybind is a crossbar slot and this character's
+--- crossbar doesn't have it, and takes it off once its keybind stops being one. The macro stays,
+--- since it can be on other bars too, and Menu_Macros.Reconcile deletes it with its menu. A
+--- missing macro isn't made here, because the account macros may not have loaded yet. Out of
+--- combat (Menu_Secure's rebuild).
 function Menu_Crossbar.Reconcile()
     if InCombatLockdown() then return end
     for _, menu in ipairs(Menu_Data.GetMenus()) do
-        local onCrossbar = Menu_Crossbar.IsSlot(Menu_Data.GetBinding(menu.id)) or nil
-        if crossbarMenus[menu.id] and not onCrossbar then
+        local key = Menu_Data.GetBinding(menu.id)
+        local onCrossbar = Menu_Crossbar.IsSlot(key) or nil
+        if onCrossbar then
+            -- A narrower menu with the same keybind opens here instead, so only its macro is placed.
+            local index = #Menu_Data.GetBindingOverrides(menu.id) == 0 and Menu_Macros.Find(menu.id)
+            if index then PlaceIfMissing(index, key) end
+        elseif crossbarMenus[menu.id] then
             local index = Menu_Macros.Find(menu.id)
             if index then ClearFromCrossbar(index) end
         end
