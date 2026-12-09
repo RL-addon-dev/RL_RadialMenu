@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.3
+
+- Fixed submenus like Professions and Quest Items sometimes showing another character's list after switching characters.
+
 ## v1.2.2
 
 - Account menus bound to a crossbar button now show up on that button for all your characters, not just the one you set it on (WoW Forever's gamepad UI).

@@ -15,6 +15,7 @@ local Config = env.Config
 local Menu_Data = env.AX_Modules:Import("@\\Menu\\Data")
 local Private = env.AX_Modules:Import("@\\Menu\\Data\\Private")
 local Menu_Kinds = env.AX_Modules:Import("@\\Menu\\Kinds")
+local Menu_Macros = env.AX_Modules:Await("@\\Menu\\Macros")
 
 --- The keybinds of the menus in `scope`, by menu id.
 ---@param scope string a Menu_Data.Scope value
@@ -92,18 +93,18 @@ function Menu_Data.GetBindingOverrides(id)
 end
 
 -- GetOpenableMenus' answer, kept until the menus change. Menu_Auto asks on every game state
--- update, and it only changes with menus, submenus and keybinds.
+-- update, and it only changes with menus, submenus, keybinds and menu macros.
 local openableMenus, openableSet
 
 --- Forgets the openable menus. Called just before env.Event.DataChanged and env.Event.DataReady
---- fire, so their listeners already get the new answer.
+--- fire, so their listeners already get the new answer, and when the macros change.
 function Private.ForgetOpenableMenus()
     openableMenus, openableSet = nil, nil
 end
 
---- The menus that can be opened in game, which are those with a keybind and the submenus they use
---- (at any depth). Other menus have nothing in game to keep current. The answer is cached, so
---- don't change the tables.
+--- The menus that can be opened in game, which are those with a keybind or a menu macro, and the
+--- submenus they use (at any depth). Those are the menus Menu_Secure builds. Other menus have
+--- nothing in game to keep current. The answer is cached, so don't change the tables.
 ---@return Menu[] menus in Menu_Data.GetMenus order
 ---@return table<string, boolean> set the same menus, by id
 function Menu_Data.GetOpenableMenus()
@@ -121,6 +122,7 @@ function Menu_Data.GetOpenableMenus()
     for _, menu in ipairs(all) do
         if Menu_Data.GetBinding(menu.id) then Add(menu) end
     end
+    for _, menuId in ipairs(Menu_Macros.ListMenuIds()) do Add(Menu_Data.GetMenu(menuId)) end
 
     local menus = {}
     for _, menu in ipairs(all) do
@@ -142,4 +144,12 @@ function Menu_Data.SetBinding(id, key)
     Private.GetBindingTable(scope)[menu.id] = key
     Private.Changed()
     return true
+end
+
+-- A menu macro made, deleted or loaded (the account macros load after login) changes which menus
+-- can be opened. Menu_Auto updates after this event too, a moment later.
+do
+    local frame = CreateFrame("Frame")
+    frame:RegisterEvent("UPDATE_MACROS")
+    frame:SetScript("OnEvent", Private.ForgetOpenableMenus)
 end
