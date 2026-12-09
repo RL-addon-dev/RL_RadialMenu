@@ -127,6 +127,18 @@ local function NextIcon()
     return MACRO_ICONS[GetMacrosMade() % #MACRO_ICONS + 1]
 end
 
+--- The menu's own icon, a palette colour picked from its macro id, so it's the same on every
+--- character and computer. Its macro shows it while the menu's quick action has nothing to show
+--- (Menu_Secure's MacroSlots.lua).
+---@param menu Menu
+---@return number
+function Menu_Macros.GetDefaultIcon(menu)
+    local macroId = tostring(Menu_Data.GetMacroId(menu))
+    local sum = 0
+    for index = 1, #macroId do sum = sum + macroId:byte(index) end
+    return MACRO_ICONS[sum % #MACRO_ICONS + 1]
+end
+
 --- Counts one more macro made (NextIcon).
 local function CountMade()
     local db = env.Config.DBGlobalPersistent
