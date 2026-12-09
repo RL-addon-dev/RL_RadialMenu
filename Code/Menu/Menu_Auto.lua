@@ -5,10 +5,10 @@
            listing the events it needs), in the order the user arranged them.
              - All of them refill at login and after hand edits. Ones that list no events always
                hold the same actions (whether each shows is step 3), so they only fill then.
-             - While the settings are closed, only menus that can be opened in game (keybound, and
-               their submenus) refill. The others are remembered, and refill when the settings
-               open, where they're shown. Binding one, or adding it as a submenu, is an edit in the
-               settings, which refills everything.
+             - While the settings are closed, only menus that can be opened in game (keybound or
+               with a menu macro, and their submenus) refill. The others are remembered, and
+               refill when the settings open, where they're shown. Binding one, or adding it as a
+               submenu, is an edit in the settings, which refills everything.
         2. It rebuilds when the state that secure attributes depend on changed, like the zone
            ability a zone ability action casts (Menu_Actions.GetAttributeSignature).
         3. It rebuilds when any action's visibility changed, an action bar's buttons too. The
@@ -45,6 +45,7 @@ local EVENTS = {
     -- Action bars: buttons filled or emptied, and Action Bar 1's page
     "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_PAGE_CHANGED", "UPDATE_BONUS_ACTIONBAR",
     "UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR", "UPDATE_SHAPESHIFT_FORM",
+    "UPDATE_MACROS",            -- menu macros, which make their menus openable in game
 }
 
 
@@ -84,8 +85,8 @@ end
 
 local lastAttributeSignature
 
--- Only menus that can be opened in game (keybound, and their submenus) are checked, because the
--- others have no in-game buttons to rebuild.
+-- Only menus that can be opened in game (keybound or with a menu macro, and their submenus) are
+-- checked, because the others have no in-game buttons to rebuild.
 
 --- Whether a menu that can be opened in game holds an action of one of `kinds`.
 ---@param kinds table<string, boolean>
