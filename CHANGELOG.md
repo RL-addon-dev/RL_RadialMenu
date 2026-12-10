@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.4
+
+- Fixed an issue where the mouse could get stuck when opening menus in Relaxed mode.
+
 ## v1.2.3
 
 - Fixed submenus like Professions and Quest Items sometimes showing another character's list after switching characters.

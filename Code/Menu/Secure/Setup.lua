@@ -145,6 +145,20 @@ local function GetMenuButton(menu)
             proxy:SetAttribute("clickbutton", button)
             SecureHandlerWrapScript(proxy, "OnClick", Private.Controller, Private.AIM_PROXY_CLICK)
         end
+        -- Takes a left click on an open Relaxed menu's center (CENTER_CLICK), and hides with the
+        -- probe. It doesn't block other mouse buttons or the unit under the mouse.
+        local center = CreateFrame("Button", button:GetName() .. "_Center", Private.Probe,
+            "SecureActionButtonTemplate") --[[@as Button]]
+        center:SetAllPoints(Private.Probe)
+        center:SetMouseMotionEnabled(false)
+        center:SetPassThroughButtons("RightButton", "MiddleButton", "Button4", "Button5")
+        center:RegisterForClicks("LeftButtonUp")
+        center:SetAttribute("useOnKeyDown", false)
+        center:SetAttribute("type", "click")
+        center:SetAttribute("clickbutton", button)
+        center:Hide()
+        SecureHandlerWrapScript(center, "OnClick", Private.Controller, Private.CENTER_CLICK)
+        SecureHandlerSetFrameRef(button, "center", center)
         Private.buttonsById[menuId] = button
     end
     return button
