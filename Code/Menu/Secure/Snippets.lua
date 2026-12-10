@@ -79,9 +79,10 @@
     (RELAXED_OPEN, set on the open itself for a controller's), with its bindings and the probe
     still up. There's no quick action on a tap,
     because secure code can't time the press in combat and so couldn't tell a tap from a still
-    hold. Left click is bound to the menu button itself as "RelaxedSelect", which picks on the
-    click's release by the same rules as a Quick release. Escape (and right click, with Right-Click
-    to Cancel) dismisses it through the helper, and the keybind's next key down closes it.
+    hold. A left click picks as "RelaxedSelect", on the click's release by the same rules as a
+    Quick release. The menu's center button takes it on the center (CENTER_CLICK), and left click
+    is bound once the cursor leaves (PROBE_HIDE). Escape (and right click, with Right-Click to
+    Cancel) dismisses it through the helper, and the keybind's next key down closes it.
 
     These bindings are owned by the helper button, and cleared on every menu key down, close and
     dismiss. They're bound plain and with the menu keybind's modifiers ("menu-keymods"), since a
@@ -127,6 +128,25 @@ Private.UNBIND_PAD = [[
     local key = ...
     self:GetFrameRef("helper"):ClearBinding(key)
     self:RunAttribute("consoleport-release", key)
+]]
+
+-- A menu's center button's OnClick (Setup.lua). A click there is a Relaxed pick.
+Private.CENTER_CLICK = [[
+    if not OPEN_BUTTON or not CLICK_PICK then return false end
+    return "RelaxedSelect"
+]]
+
+-- The probe's OnHide (Frames.lua). An open Relaxed menu now picks with left click anywhere.
+Private.PROBE_HIDE = [[
+    if OPEN_CENTER then
+        OPEN_CENTER:Hide()
+        OPEN_CENTER = nil
+    end
+    if not (OPEN_BUTTON and CLICK_PICK) then return end
+    local helper = owner:GetFrameRef("helper")
+    local keyMods = OPEN_BUTTON:GetAttribute("menu-keymods")
+    helper:SetBindingClick(true, "BUTTON1", OPEN_BUTTON, "RelaxedSelect")
+    if keyMods then helper:SetBindingClick(true, keyMods .. "BUTTON1", OPEN_BUTTON, "RelaxedSelect") end
 ]]
 
 -- A stick proxy's OnClick (Setup.lua). It passes the press or release on to its menu's button.
@@ -286,9 +306,15 @@ Private.PRE_CLICK = [[
             helper:SetBindingClick(true, "BUTTON2", helper, "Dismiss")
             if keyMods then helper:SetBindingClick(true, keyMods .. "BUTTON2", helper, "Dismiss") end
         end
+        -- In Relaxed, left click is bound once the cursor leaves the center (PROBE_HIDE). Bound now,
+        -- a left button still held from steering would lose its release and the camera would keep
+        -- turning.
+        CLICK_PICK = relaxed and true or nil
+        if OPEN_CENTER then OPEN_CENTER:Hide() end
+        OPEN_CENTER = nil
         if relaxed then
-            helper:SetBindingClick(true, "BUTTON1", self, "RelaxedSelect")
-            if keyMods then helper:SetBindingClick(true, keyMods .. "BUTTON1", self, "RelaxedSelect") end
+            OPEN_CENTER = self:GetFrameRef("center")
+            if OPEN_CENTER then OPEN_CENTER:Show() end
         end
         -- With Select with Action Bar Keys, each wedge's keys (Setup.lua) pick it.
         if not GAMEPAD_OPEN then

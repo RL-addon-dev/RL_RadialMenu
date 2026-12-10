@@ -119,6 +119,7 @@ Screen:SetAllPoints(UIParent)
 local Probe = CreateFrame("Frame", "RLRM_CenterProbe", UIParent, "SecureFrameTemplate") --[[@as Frame]]
 Probe:SetSize(4, 4)
 Probe:Hide()
+SecureHandlerWrapScript(Probe, "OnHide", Controller, Private.PROBE_HIDE)
 
 -- Cursor + Focus: the macro the focus clear click runs (on menu buttons, and on the helper too).
 -- The steal click is a focus action instead (Setup.lua).
