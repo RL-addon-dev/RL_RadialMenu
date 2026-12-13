@@ -62,6 +62,7 @@ local function Rebuild()
         SecureHandlerSetFrameRef(Private.Controller, "screen", Private.Screen)
         SecureHandlerSetFrameRef(Private.Controller, "probe", Private.Probe)
         SecureHandlerSetFrameRef(Private.Controller, "helper", Private.Helper)
+        SecureHandlerSetFrameRef(Private.Controller, "macroslots", Private.MacroSlotKeys)
         if Menu_Kinds.ActionBarPageFrame then
             SecureHandlerSetFrameRef(Private.Controller, "actionbarpage", Menu_Kinds.ActionBarPageFrame)
         end
