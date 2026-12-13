@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.5
+
+- Fixed menus getting stuck open in Quick mode when the action bar key that opens them is also used to pick from the menu.
+
+
 ## v1.2.4
 
 - Fixed an issue where the mouse could get stuck when opening menus in Relaxed mode.

@@ -2,7 +2,8 @@
     Menu_Secure (see Snippets.lua): macro slots, action bar slots holding a menu's macro
     (Menu_Macros). Clicked, the macro opens the menu like Relaxed ("Macro"). The slot's key
     opens it like the menu's own keybind instead: it's bound to the menu's button, so the menu
-    gets the key's press and release, and Quick works.
+    gets the key's press and release, and Quick works. It clicks as "Slot<n>", the number of its
+    entry, so PRE_CLICK (Snippets.lua) knows which key opened the menu.
 
     Blizzard's bars only, by the same slots as ActionBar.lua. Bars 2-8 always show their slots, so
     their keys are bound while the bar is turned on. Action Bar 1 pages (forms, stealth, Shift+1-6),
@@ -55,12 +56,14 @@ Binder:SetAttribute("Apply", [[
     for n = 1, self:GetAttribute("count") or 0 do
         local entryPage = self:GetAttribute("page-" .. n)
         if entryPage == 0 or entryPage == page then
-            self:SetBindingClick(true, self:GetAttribute("key-" .. n), self:GetAttribute("button-" .. n), "LeftButton")
+            self:SetBindingClick(true, self:GetAttribute("key-" .. n), self:GetAttribute("button-" .. n), "Slot" .. n)
         end
     end
 ]])
 Binder:SetAttribute("_onstate-page", [[ self:RunAttribute("Apply", newstate) ]])
 RegisterStateDriver(Binder, "page", Menu_Kinds.GetActionBarPageConditions())
+-- PRE_CLICK reads a slot's key from it (frame ref "macroslots").
+Private.MacroSlotKeys = Binder
 
 local lastSignature
 local refreshPending = false

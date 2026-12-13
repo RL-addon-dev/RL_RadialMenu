@@ -101,7 +101,8 @@ end
 
 -- The clicks the insecure side sends or binds. The snippets also use "RelaxedSelect", "PadUse",
 -- "Aim", "Dismiss", "PadUp", "PadDown", "WheelUp", "WheelDown" and "Pick1" to "Pick12" among
--- themselves, and get "Macro" from menus' macros (Menu_Macros).
+-- themselves, and get "Macro" from menus' macros (Menu_Macros). A macro slot's key clicks as
+-- "Slot1", "Slot2"... (MacroSlots.lua).
 Menu_Secure.Click = Utils_Standard.Strict({
     Gamepad    = "Gamepad",    -- a controller's open (a controller button, a stick)
     LeftButton = "LeftButton", -- any other keybind's open
