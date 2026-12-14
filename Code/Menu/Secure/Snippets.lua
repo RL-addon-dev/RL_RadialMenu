@@ -49,8 +49,8 @@
     its first twelve wedges. The press picks that wedge and fires it on the key down, in either
     menu style, so it needs neither the cursor nor the key's release. Setup.lua leaves out the
     menu's own key. The open also leaves out the macro slot key that opened it ("Slot2",
-    MacroSlots.lua) while it's held, so its release still reaches the menu. In Relaxed, that key is
-    bound once it's let go, so pressing it again picks its wedge. A controller's open binds none.
+    MacroSlots.lua), so like the keybind, its release reaches the menu and in Relaxed its next key
+    down closes it. A controller's open binds none.
 
     Special actions:
         - Picking a Close action ("*close-sN") is a cancel.
@@ -323,7 +323,7 @@ Private.PRE_CLICK = [[
             if OPEN_CENTER then OPEN_CENTER:Show() end
         end
         -- With Select with Action Bar Keys, each wedge's keys (Setup.lua) pick it. A macro slot's
-        -- key that opened the menu is left to it while it's held, so its release comes back here.
+        -- key that opened the menu is left to it, like the menu's own key.
         if not GAMEPAD_OPEN then
             for index = 1, math.min(count, 12) do
                 for n = 1, 4 do
@@ -434,16 +434,6 @@ Private.PRE_CLICK = [[
     if relaxed and not isPick then
         if RELAXED_OPEN == menuId then return false end
         RELAXED_OPEN = menuId
-        -- A macro slot's key is let go now, so it picks its wedge like the other action bar keys.
-        if slotKey then
-            for index = 1, math.min(count, 12) do
-                for n = 1, 4 do
-                    if self:GetAttribute("menu-pickkey-" .. index .. "-" .. n) == slotKey then
-                        helper:SetBindingClick(true, slotKey, self, "Pick" .. index)
-                    end
-                end
-            end
-        end
         owner:CallMethod("OnMenuRelaxed", menuId)
         return false
     end
