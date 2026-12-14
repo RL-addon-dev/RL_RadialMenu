@@ -3,7 +3,7 @@
 ## v1.2.5
 
 - Fixed menus getting stuck open in Quick mode when the action bar key that opens them is also used to pick from the menu.
-
+- With Select with Action Bar Keys, an action bar key that opens a menu now only opens it and won't select an action. In Relaxed mode, pressing the key a second time closes the menu.
 
 ## v1.2.4
 

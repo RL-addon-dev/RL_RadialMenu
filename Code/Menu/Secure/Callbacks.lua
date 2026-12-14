@@ -170,15 +170,15 @@ end
 ---@param button Button
 ---@param count integer the live menu's wedges
 ---@param gamepad boolean
----@param heldKey string? a macro slot key held from the open, which PRE_CLICK doesn't bind
+---@param slotKey string? the macro slot key that opened the menu, which PRE_CLICK doesn't bind
 ---@return table<integer, string>? labels by wedge index
-local function GetPickKeyLabels(button, count, gamepad, heldKey)
+local function GetPickKeyLabels(button, count, gamepad, slotKey)
     if gamepad then return nil end
     local labels = {}
     for index = 1, math.min(count, Menu_Secure.PICK_KEY_COUNT) do
         for n = 1, Menu_Secure.PICK_KEYS_PER_WEDGE do
             local key = button:GetAttribute(Menu_Secure.Attribute.PickKey .. index .. "-" .. n)
-            if key and key ~= heldKey then
+            if key and key ~= slotKey then
                 -- The same call as the action bar's hotkey text. The 1 asks for the short form.
                 ---@diagnostic disable-next-line: param-type-mismatch
                 labels[index] = GetBindingText(key, 1)
@@ -242,9 +242,7 @@ function Private.Controller:OnMenuOpen(menuId, startX, startY, relaxed, gamepad,
     local quickAction = (quickIndex == Private.QUICK_SUFFIX and ShowRedirect(menu, button, menu.quickAction))
         or (quickIndex and displayActions[quickIndex])
     Menu_View:Open(menu, startX, startY, Private.Probe, quickAction, displayActions, relaxed, gamepad and button)
-    -- In Relaxed, a macro slot's key picks once it's let go (PRE_CLICK), so it keeps its label.
-    local heldKey = (not relaxed and slotKey) or nil
-    Menu_View:SetPickKeys(GetPickKeyLabels(button, #menu.actions, gamepad, heldKey))
+    Menu_View:SetPickKeys(GetPickKeyLabels(button, #menu.actions, gamepad, slotKey))
 end
 
 --- The mouse wheel (or the D-pad) moved scroll wedge `index` to its action `current`. It's
